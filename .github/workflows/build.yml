@@ -1,0 +1,79 @@
+name: Build Installers
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build-mac:
+    runs-on: macos-13
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      - name: Install dependencies
+        run: |
+          pip install torch==2.0.1 torchvision==0.15.2 --index-url https://download.pytorch.org/whl/cpu
+          pip install simple-lama-inpainting PySide6 pyinstaller pillow numpy
+          pip install opencv-python-headless==4.9.0.80
+
+      - name: Build
+        run: |
+          python3 -m PyInstaller --name "图片消除工具" --windowed --onedir --noconfirm \
+            --add-data "inpainter.py:." \
+            --hidden-import simple_lama_inpainting \
+            --hidden-import cv2 \
+            app.py
+          codesign --deep --force --sign - "dist/图片消除工具.app" || true
+
+      - name: Package DMG
+        run: |
+          hdiutil create -volname "图片消除工具" \
+            -srcfolder "dist/图片消除工具.app" \
+            -ov -format UDZO -size 2g \
+            "图片消除工具-macos.dmg"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ImageEraser-macOS
+          path: "图片消除工具-macos.dmg"
+
+  build-win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      - name: Install dependencies
+        run: |
+          pip install torch==2.0.1 torchvision==0.15.2 --index-url https://download.pytorch.org/whl/cpu
+          pip install simple-lama-inpainting PySide6 pyinstaller pillow numpy
+          pip install opencv-python-headless==4.9.0.80
+
+      - name: Build with PyInstaller
+        run: |
+          python -m PyInstaller --name "图片消除工具" --windowed --onedir --noconfirm `
+            --add-data "inpainter.py;." `
+            --hidden-import simple_lama_inpainting `
+            --hidden-import cv2 `
+            app.py
+
+      - name: Install NSIS
+        run: choco install nsis -y
+
+      - name: Build installer
+        run: makensis installer.nsi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ImageEraser-Windows
+          path: "图片消除工具-setup.exe"

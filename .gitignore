@@ -1,0 +1,12 @@
+build/
+dist/
+*.spec
+models/
+__pycache__/
+*.pyc
+.DS_Store
+*.dmg
+*.zip
+/tmp
+/tmp/
+debug_test.py
